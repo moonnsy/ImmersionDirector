@@ -1,0 +1,126 @@
+<div id="id-modal-overlay">
+    <div id="immersion-director-popup">
+        <div id="immersion-director-header">
+            <h2>Immersion Director</h2>
+            <button id="immersion-director-close" title="Close">&times;</button>
+        </div>
+        
+        <div id="immersion-director-tabs">
+            <button class="id-tab-btn active" data-tab="id-tab-presence" title="Присутствие"><i class="fa-solid fa-eye"></i></button>
+            <button class="id-tab-btn" data-tab="id-tab-summary" title="Сводка сцены"><i class="fa-solid fa-scroll"></i></button>
+            <button class="id-tab-btn" data-tab="id-tab-settings" title="Настройки"><i class="fa-solid fa-gear"></i></button>
+        </div>
+
+        <div id="immersion-director-content">
+            <div id="id-tab-presence" class="id-tab-content active">
+                <div style="margin-bottom: 8px; font-size: 12px; color: var(--id-text-muted);">
+                    Кто сейчас находится в сцене? Отмеченные персонажи будут 'слышать' новые сообщения.
+                </div>
+                <div id="id-presence-list" style="display:flex; flex-direction:column; gap:6px; max-height:300px; overflow-y:auto; padding-right:4px;">
+                    <!-- Сюда будут рендериться активные персонажи с чекбоксами -->
+                </div>
+                <button id="id-force-legacy-btn" style="width:100%; padding:8px; margin-top:15px; background:var(--id-bg); border:1px solid var(--id-border); border-radius:6px; color:var(--id-text); cursor:pointer; font-size:12px; transition:0.2s;">
+                    <i class="fa-solid fa-clock-rotate-left"></i> Сделать всю историю "Старой" для всех
+                </button>
+            </div>
+
+            <div id="id-tab-summary" class="id-tab-content">
+                <div style="margin-bottom: 8px; font-size: 12px; color: var(--id-text-muted);">
+                    Сводка событий для ботов, которые «не видели» что происходило.
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+                    <label class="id-toggle" style="margin:0; cursor:pointer;">
+                        <input type="checkbox" id="id-auto-summary-toggle">
+                        <span class="id-toggle-slider"></span>
+                    </label>
+                    <label for="id-auto-summary-toggle" style="margin:0; cursor:pointer; font-size:12px;">Авто-сводка после каждого поста</label>
+                </div>
+                <div style="margin-bottom:10px;">
+                    <label style="display:block; margin-bottom:4px; font-size:12px; color:var(--id-text-dim);">Способ сводки:</label>
+                    <select id="id-summary-mode" class="id-custom-select" style="width:100%; display:none;">
+                        <option value="separate">Отдельный запрос к ИИ</option>
+                        <option value="inline">Вместе с постом бота</option>
+                    </select>
+                </div>
+                <button id="id-manual-summary-btn" class="id-btn" style="width:100%; margin-bottom:10px;">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Сгенерировать сводку сейчас
+                </button>
+                <div style="margin-bottom:8px;">
+                    <label style="display:block; margin-bottom:4px; font-size:12px; color:var(--id-text-dim);">Текущая сводка (можно редактировать):</label>
+                    <textarea id="id-current-summary-text" class="id-input" style="width:100%; height:120px; resize:vertical; font-size:12px; line-height:1.4;" placeholder="Здесь будет текущая сводка сцены..."></textarea>
+                </div>
+            </div>
+
+            <div id="id-tab-settings" class="id-tab-content">
+                <div id="id-group-settings-section" class="id-settings-card">
+                    <h3><i class="fa-solid fa-users"></i> Групповой чат</h3>
+                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+                        <label class="id-toggle" style="margin:0; cursor:pointer;">
+                            <input type="checkbox" id="id-group-panel-toggle">
+                            <span class="id-toggle-slider"></span>
+                        </label>
+                        <label for="id-group-panel-toggle" style="margin:0; cursor:pointer;">Панель управления группой</label>
+                    </div>
+                    <div style="margin-bottom:8px;">
+                        <label style="display:block; margin-bottom:4px;">Расположение панели:</label>
+                        <select id="id-gcp-position" class="id-custom-select" style="width:100%; display:none;">
+                            <option value="bottom">Снизу</option>
+                            <option value="left">Слева</option>
+                            <option value="right">Справа</option>
+                            <option value="fab">Плавающая кнопка</option>
+                            <option value="sendpress">В кнопке отправки</option>
+                        </select>
+                    </div>
+                    <p>Мини-панель для мьюта, триггера и совместного ответа. Также доступна по долгому нажатию на кнопку отправки.</p>
+                </div>
+
+                <div class="id-settings-card">
+                    <h3><i class="fa-solid fa-plug"></i> Подключение</h3>
+                    <div style="margin-bottom:8px;">
+                        <label style="display:block; margin-bottom:4px;">Источник API:</label>
+                        <select id="id-api-source" class="id-custom-select" style="width:100%; display:none;">
+                            <option value="tavern">Главный API Таверны</option>
+                            <option value="profile">Профиль подключения</option>
+                        </select>
+                    </div>
+                    <div id="id-profile-settings" style="display:none; border-top:1px solid var(--id-border); padding-top:8px; margin-top:8px;">
+                        <label style="display:block; margin-bottom:4px;">Профиль:</label>
+                        <div style="display:flex; gap:4px;">
+                            <select id="id-api-profile" class="id-custom-select" style="flex:1; display:none;"></select>
+                            <button id="id-refresh-profiles-btn" class="id-btn" title="Обновить"><i class="fa-solid fa-sync"></i></button>
+                        </div>
+                    </div>
+                    <button id="id-test-connection-btn" class="id-btn" style="width:100%; margin-top:6px;">Проверить</button>
+                </div>
+
+                <div class="id-settings-card">
+                    <h3><i class="fa-solid fa-robot"></i> LLM Авто-парсер</h3>
+                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+                        <label class="id-toggle" style="margin:0; cursor:pointer;">
+                            <input type="checkbox" id="id-auto-parse-toggle">
+                            <span class="id-toggle-slider"></span>
+                        </label>
+                        <label for="id-auto-parse-toggle" style="margin:0; cursor:pointer;">Автоматическое присутствие</label>
+                    </div>
+                    <p>Анализирует чат и автоматически отмечает, кто из персонажей находится в текущей сцене, а кто ушёл.</p>
+                    <div style="margin-top:8px;">
+                        <label style="display:block; margin-bottom:4px;">Интервал сообщений:</label>
+                        <input type="number" id="id-auto-parse-interval" class="text_pole" min="1" max="50" value="5" style="width:100%;">
+                    </div>
+                    <button id="id-force-sync-btn" class="id-btn" style="width:100%; margin-top:8px;">Анализировать сейчас</button>
+                </div>
+
+                <div class="id-settings-card">
+                    <h3><i class="fa-solid fa-palette"></i> Тема</h3>
+                    <select id="id-theme-select" class="id-custom-select" style="width:100%; display:none;">
+                        <option value="auto">Tavern Auto (Native)</option>
+                        <option value="blue">Blue Mist</option>
+                        <option value="grey">Tavern Grey</option>
+                        <option value="rose">Rose Gold</option>
+                        <option value="emerald">Emerald</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

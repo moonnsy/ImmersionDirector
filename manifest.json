@@ -1,0 +1,11 @@
+{
+    "display_name": "Immersion Director",
+    "name": "ImmersionDirector",
+    "description": "Автоматизированная матрица памяти, локации и независимый виджет SMS.",
+    "author": "Moonnsy",
+    "version": "2.1.0",
+    "require": [],
+    "js": "index.js",
+    "css": "style.css",
+    "generate_interceptor": "immersionDirectorInterceptor"
+}
