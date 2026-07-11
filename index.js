@@ -17,7 +17,7 @@ function getSettings() {
     const context = getContext();
     const chatId = context.groupId ? `group_${context.groupId}` : (context.characterId ? `char_${context.characterId}` : 'default');
     if (!extension_settings[extensionName]) {
-        extension_settings[extensionName] = { chats: {}, api: { source: 'tavern', profile: '' }, groupPanelEnabled: false, theme: 'blue', gcpPosition: 'bottom', gcpFabPos: {x:20, y:100} };
+        extension_settings[extensionName] = { chats: {}, api: { source: 'tavern', profile: '' }, groupPanelEnabled: false, theme: 'blue', eyeSize: 'small', gcpPosition: 'bottom', gcpFabPos: {x:20, y:100} };
     }
     if (!extension_settings[extensionName].chats[chatId]) {
         extension_settings[extensionName].chats[chatId] = { activePresence: [], autoParse: false, autoParseInterval: 5, jointActive: [], migratedLegacy: false, forceLegacyUpTo: 0, sceneSummaries: [], autoSummary: false, summaryMode: 'separate', currentSummary: '' };
@@ -216,21 +216,45 @@ function updateChatUI() {
             const msg = context.chat?.[mesId];
             
             if (msg && msg.extra?.id_legacy) {
-                pb.html('<span style="font-size:10px; color:var(--id-text-muted);"><i class="fa-solid fa-globe"></i> Все (Старое)</span>');
+                const html = '<span style="font-size:10px; color:var(--id-text-muted);"><i class="fa-solid fa-globe"></i> Все (Старое)</span>';
+                if (pb.data('id-html') !== html) {
+                    pb.html(html);
+                    pb.data('id-html', html);
+                }
             } else if (msg && msg.extra?.id_presence) {
-                let html = '<i class="fa-solid fa-eye" style="font-size:10px; color:var(--id-text-muted); margin-right:4px;" title="Присутствие"></i>';
+                let html = '<div style="display:flex; align-items:center;"><i class="fa-solid fa-eye" style="font-size:10px; color:var(--id-text-muted); margin-right:4px;" title="Присутствие"></i>';
                 const activeChars = getActiveCharacters();
+                const eyeSizeSetting = extension_settings[extensionName]?.eyeSize || 'small';
+                const eyeSizePx = eyeSizeSetting === 'large' ? 32 : (eyeSizeSetting === 'medium' ? 24 : 16);
+                html += '<div style="display:inline-flex; align-items:center; gap:2px; max-width:180px; overflow-x:auto; scrollbar-width:none; padding-bottom:1px; flex-wrap:nowrap;" class="id-presence-av-container">';
                 activeChars.forEach(char => {
                     const isPresent = msg.extra.id_presence.includes(char);
                     const opacity = isPresent ? '1' : '0.3';
                     const filter = isPresent ? 'none' : 'grayscale(100%)';
-                    html += `<img src="${getCharAvatarUrl(char)}" class="id-presence-av" data-char="${char}" title="${char} (${isPresent ? 'Слышит' : 'Не слышит'})" style="width:16px; height:16px; border-radius:50%; object-fit:cover; border:1px solid var(--id-border); opacity:${opacity}; filter:${filter}; cursor:pointer; margin-right:2px; transition:all 0.2s;">`;
+                    html += `<img src="${getCharAvatarUrl(char)}" class="id-presence-av" data-char="${char}" title="${char} (${isPresent ? 'Слышит' : 'Не слышит'})" style="width:${eyeSizePx}px; height:${eyeSizePx}px; min-width:${eyeSizePx}px; border-radius:50%; object-fit:cover; border:1px solid var(--id-border); opacity:${opacity}; filter:${filter}; cursor:pointer; margin-right:2px; transition:all 0.2s; flex-shrink:0;">`;
                 });
-                pb.html(html);
+                html += '</div></div>';
+                const currentData = pb.data('id-html');
+                if (currentData !== html) {
+                    const container = pb.find('.id-presence-av-container');
+                    const scrollLeft = container.length ? container.scrollLeft() : 0;
+                    pb.html(html);
+                    pb.data('id-html', html);
+                    if (scrollLeft > 0) {
+                        pb.find('.id-presence-av-container').scrollLeft(scrollLeft);
+                    }
+                }
             } else if (msg) {
-                pb.html('<span style="font-size:10px; color:var(--id-text-muted);"><i class="fa-solid fa-globe"></i> Все</span>');
+                const html = '<span style="font-size:10px; color:var(--id-text-muted);"><i class="fa-solid fa-globe"></i> Все</span>';
+                if (pb.data('id-html') !== html) {
+                    pb.html(html);
+                    pb.data('id-html', html);
+                }
             } else {
-                pb.empty();
+                if (pb.data('id-html') !== '') {
+                    pb.empty();
+                    pb.data('id-html', '');
+                }
             }
         }
 
@@ -509,7 +533,7 @@ async function fetchFromLLM(prompt) {
         'temperature': 0.5,
         'stream': false,
         'chat_completion_source': cc_source,
-        'max_tokens': 500
+        'max_tokens': 2000
     };
 
     if (cc_source === 'vertexai') {
@@ -576,9 +600,9 @@ async function generateSceneSummary(messageIndex, force = false) {
     const msg = ctx.chat?.[messageIndex];
     if (!msg || msg.is_system) return;
     
-    // Берём последние 5 сообщений для контекста сводки
-    const recentMsgs = ctx.chat.slice(Math.max(0, messageIndex - 4), messageIndex + 1);
-    const chatSnippet = recentMsgs.map(m => `${m.name}: ${(m.mes || '').substring(0, 300)}`).join('\n');
+    // Берём последние 15 сообщений для контекста сводки
+    const recentMsgs = ctx.chat.slice(Math.max(0, messageIndex - 14), messageIndex + 1);
+    const chatSnippet = recentMsgs.map(m => `${m.name}: ${(m.mes || '')}`).join('\n\n');
     
     // Собираем информацию о присутствии
     const allChars = getActiveCharacters().filter(c => c !== ctx.name1);
@@ -1003,12 +1027,17 @@ function setupEvents() {
         renderGroupControlPanel();
     });
 
-    // Тема
+    // Тема и размер
     $(document).off('change', '#id-theme-select').on('change', '#id-theme-select', function() {
         const theme = $(this).val();
         extension_settings[extensionName].theme = theme;
         applyTheme(theme);
         saveSettings();
+    });
+    $(document).off('change', '#id-eye-size-select').on('change', '#id-eye-size-select', function() {
+        extension_settings[extensionName].eyeSize = $(this).val();
+        saveSettings();
+        updateChatUI();
     });
 
     // Авто-сводка
@@ -1316,6 +1345,7 @@ function injectCSS() {
                 .id-presence-badge.id-absent { background: var(--id-danger); }
                 .id-presence-av { cursor: pointer; transition: transform 0.2s; }
                 .id-presence-av:hover { transform: scale(1.1); }
+                .id-presence-av-container::-webkit-scrollbar { display: none; }
                 .mes .avatar { position: relative !important; }
 
                 #id-custom-confirm-overlay { display: none; position: fixed !important; top: 0 !important; left: 0 !important; width: 100vw !important; height: 100dvh !important; background: rgba(0,0,0,0.6) !important; z-index: 9999999 !important; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
@@ -1433,6 +1463,9 @@ async function init() {
             const savedTheme = extension_settings[extensionName]?.theme || 'blue';
             $('#id-theme-select').val(savedTheme);
             applyTheme(savedTheme);
+
+            const savedEyeSize = extension_settings[extensionName]?.eyeSize || 'small';
+            $('#id-eye-size-select').val(savedEyeSize);
 
             const savedGcpPos = extension_settings[extensionName]?.gcpPosition || 'bottom';
             $('#id-gcp-position').val(savedGcpPos);
@@ -1668,10 +1701,19 @@ async function init() {
             // принудительно триггерим первого незамьюченного персонажа.
             // Используем флаги interceptor и MESSAGE_RECEIVED как надёжные сигналы,
             // чтобы не конфликтовать со встроенной генерацией ST.
-            eventSource.on(event_types.USER_MESSAGE_RENDERED, (messageIndex) => {
+            eventSource.on(event_types.USER_MESSAGE_RENDERED, (messageIndex, initiator) => {
                 try {
+                    // Игнорируем события, вызванные сторонними расширениями (например, DreamAlbum)
+                    if (initiator === 'DreamAlbum' || (initiator && typeof initiator === 'string')) {
+                        console.log(`[ID] Ignoring USER_MESSAGE_RENDERED triggered by ${initiator}`);
+                        return;
+                    }
+
                     const ctx = getContext();
                     if (!ctx.groupId) return;
+                    
+                    // Блокируем триггер, если это не последнее сообщение (например, редактирование старого поста)
+                    if (messageIndex !== ctx.chat.length - 1) return;
                     
                     // Сбрасываем флаги — ждём, запустит ли ST генерацию сам
                     _idInterceptorFiredForCurrentMsg = false;
